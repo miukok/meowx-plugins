@@ -8,7 +8,7 @@
 - 只有服务端明确确认签到成功、今天已经签到，或 NodeSeek 页面响应明确包含登录用户时，才保存 Cookie。
 - 明确未登录、Cookie 失效或 HTTP 401 时清除旧 Cookie，并通知重新登录。
 - HTTP 403 风控、429、5xx、网络错误和未知响应属于“状态未确定”。已有 Cookie 会保留并等待下一次重试，临时请求 Cookie 不会保存。
-- 版面响应捕获只匹配 NodeSeek 首页或版面页，并要求响应正文确认 `__config__.user.member_id`，不会把访客页或 Cloudflare 页面当成已登录。
+- 版面响应捕获只匹配 NodeSeek 首页或版面页，并要求响应正文确认 `__config__.user.member_id`。当前页面使用 `temp-script` Base64 编码时会先解码再校验，不会把访客页或 Cloudflare 页面当成已登录。
 
 ## 使用
 

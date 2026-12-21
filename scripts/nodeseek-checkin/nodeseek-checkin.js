@@ -82,15 +82,41 @@ function notifySignResult(status, result) {
   return 'transient';
 }
 
+function decodeBase64UTF8(value) {
+  try {
+    const binary = atob(String(value || '').replace(/\s+/g, ''));
+    let encoded = '';
+    for (let i = 0; i < binary.length; i += 1) {
+      encoded += `%${binary.charCodeAt(i).toString(16).padStart(2, '0')}`;
+    }
+    return decodeURIComponent(encoded);
+  } catch (_) {
+    return '';
+  }
+}
+
+function pageConfig(body) {
+  // NodeSeek 当前页面把 JSON 放在 <script id="temp-script"> 的 Base64 中，
+  // 再由页面脚本赋给 window.__config__。保留明文 JSON 兼容旧版页面。
+  const encoded = body.match(/<script[^>]*\bid=["']temp-script["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
+  if (encoded) {
+    try { return JSON.parse(decodeBase64UTF8(encoded.trim())); } catch (_) {}
+  }
+  const plain = body.match(/__config__\s*=\s*(\{[\s\S]{0,12000}\})/i)?.[1];
+  if (plain) {
+    try { return JSON.parse(plain); } catch (_) {}
+  }
+  return null;
+}
+
 function captureLoggedInPage() {
   const status = Number($response.status || $response.statusCode || 0);
   const body = String($response.body || '');
   if (status < 200 || status >= 300 || !requestCookie) return;
 
-  // NodeSeek 页面把当前用户放在 __config__.user 中。只接受带 member_id 的用户对象，
-  // 不把访客页面的 user:null 或 Cloudflare 页面误认为登录成功。
-  const hasLoggedInUser = /__config__[\s\S]{0,12000}\buser\s*['"]?\s*[:=]\s*\{[\s\S]{0,4000}\bmember_id\b/.test(body);
-  if (hasLoggedInUser) persistVerifiedCookie(requestCookie);
+  // 只接受带 member_id 的用户对象，不把访客页的 user:null 或 Cloudflare 页面误认为登录成功。
+  const user = pageConfig(body)?.user;
+  if (user && user.member_id != null && user.member_id !== '') persistVerifiedCookie(requestCookie);
 }
 
 const isResponsePhase = typeof $response !== 'undefined' && $response;
