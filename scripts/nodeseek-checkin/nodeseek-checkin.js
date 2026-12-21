@@ -2,7 +2,7 @@
 
 // NodeSeek 每日自动签到
 // 触发条件：NodeSeek 版面页或签到状态接口。优先使用已保存 Cookie，
-// 只有签到失败时才保存当前请求里的 Cookie。
+// 本地没有 Cookie 或请求 Cookie 发生变化时会保存当前请求里的 Cookie。
 
 const STORE_KEY = 'nodeseek.checkin.day';
 const LOCK_KEY = 'nodeseek.checkin.lock';
@@ -23,6 +23,13 @@ function finish() {
 
 function notify(title, subtitle, body) {
   try { $notification.post(title, subtitle || '', body || ''); } catch (_) {}
+}
+
+function saveRequestCookieIfNeeded() {
+  if (!requestCookie || requestCookie === savedCookie) return false;
+  $persistentStore.write(requestCookie, COOKIE_KEY);
+  notify('NodeSeek Cookie 已保存', '', '已保存当前登录 Cookie，定时签到可以直接使用');
+  return true;
 }
 
 function logResult(response) {
@@ -116,10 +123,11 @@ if (!isScheduled && !isBoardRequest) {
         const signed = result.success === true || message.includes('已完成签到');
         if (signed) {
           $persistentStore.write(day, STORE_KEY);
-        } else if (requestCookie && requestCookie !== savedCookie) {
-          // 仅失败时保存当前请求 Cookie，成功路径不刷新凭据。
-          $persistentStore.write(requestCookie, COOKIE_KEY);
-          notify('NodeSeek Cookie 已获取', '', '签到失败后已保存当前登录 Cookie，下次将优先使用');
+          // 成功签到也保存 Cookie，避免第二天定时任务没有凭据。
+          saveRequestCookieIfNeeded();
+        } else {
+          // 失败时仍保存当前请求 Cookie，便于下次重试。
+          saveRequestCookieIfNeeded();
         }
         finish();
     });
