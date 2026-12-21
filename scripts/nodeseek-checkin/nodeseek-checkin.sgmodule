@@ -6,6 +6,8 @@
 [Script]
 # 访问版面时兜底触发，每天最多执行一次
 nodeseek-checkin-request = type=http-request, pattern=^https:\/\/www\.nodeseek\.com\/(?:|board(?:\/.*)?|api\/attendance\/board(?:\?.*)?)$, script-path=https://raw.githubusercontent.com/miukok/meowx-plugins/main/scripts/nodeseek-checkin/nodeseek-checkin.js, timeout=60
+# 登录页面响应确认当前用户后保存 Cookie，避免首次签到失败导致定时任务没有凭据
+nodeseek-cookie-capture = type=http-response, pattern=^https:\/\/www\.nodeseek\.com\/(?:|board(?:\/.*)?)$, requires-body=true, script-path=https://raw.githubusercontent.com/miukok/meowx-plugins/main/scripts/nodeseek-checkin/nodeseek-checkin.js, timeout=60
 # 默认每天北京时间 09:00。修改 cronexp 即可改时间，例如 0 22 * * * 表示每天 22:00
 nodeseek-checkin-schedule = type=cron, cronexp="0 9 * * *", script-path=https://raw.githubusercontent.com/miukok/meowx-plugins/main/scripts/nodeseek-checkin/nodeseek-checkin.js, timeout=60
 
