@@ -25,6 +25,10 @@ function notify(title, subtitle, body) {
   try { $notification.post(title, subtitle || '', body || ''); } catch (_) {}
 }
 
+function clearSavedCookie() {
+  if (savedCookie) $persistentStore.write('', COOKIE_KEY);
+}
+
 function saveRequestCookieIfNeeded() {
   if (!requestCookie || requestCookie === savedCookie) return false;
   $persistentStore.write(requestCookie, COOKIE_KEY);
@@ -61,7 +65,8 @@ function logResult(response) {
     notify('NodeSeek 签到成功', '', alreadyText);
     return;
   }
-  if (/USER NOT FOUND|登录/i.test(message)) {
+  if (response.status === 401 || /USER NOT FOUND|未登录|请先登录|登录失效|unauthorized/i.test(message)) {
+    clearSavedCookie();
     console.log('[NodeSeek] ⚠️ Cookie 已失效或未登录');
     notify('NodeSeek 签到失败', '需要重新获取 Cookie', '当前 Cookie 已失效或未登录');
     return;
@@ -124,9 +129,6 @@ if (!isScheduled && !isBoardRequest) {
         if (signed) {
           $persistentStore.write(day, STORE_KEY);
           // 成功签到也保存 Cookie，避免第二天定时任务没有凭据。
-          saveRequestCookieIfNeeded();
-        } else {
-          // 失败时仍保存当前请求 Cookie，便于下次重试。
           saveRequestCookieIfNeeded();
         }
         finish();
