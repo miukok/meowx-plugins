@@ -1,7 +1,7 @@
 #!name=NodeSeek 自动签到
 #!desc=NodeSeek 每日自动签到，支持定时运行与访问版面触发
 #!author=miukok
-#!icon=https://www.nodeseek.com/favicon.ico
+#!icon=https://raw.githubusercontent.com/miukok/meowx-plugins/main/scripts/nodeseek-checkin/nodeseek-icon.png
 
 [Script]
 # 访问版面时兜底触发，每天最多执行一次
